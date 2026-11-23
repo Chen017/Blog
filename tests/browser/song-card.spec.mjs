@@ -28,19 +28,19 @@ test('song elapsed time keeps each position stable without extra gaps', async ({
       return { x: box.x, width: box.width };
     });
   });
+  const textWidth = locator => locator.evaluate(element => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().width;
+  });
 
   await setDuration(267);
   await setTime(51);
   await expect(current).toHaveText('0:51');
   const before = await positions();
   const initialProgress = await progress.boundingBox();
-  expect((await current.boundingBox()).width).toBeCloseTo(before[0].width * 4, 0);
-  const durationTextWidth = await duration.evaluate(element => {
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    return range.getBoundingClientRect().width;
-  });
-  expect((await duration.boundingBox()).width).toBeCloseTo(durationTextWidth, 0);
+  expect((await current.boundingBox()).width).toBeCloseTo(await textWidth(current), 0);
+  expect((await duration.boundingBox()).width).toBeCloseTo(await textWidth(duration), 0);
 
   for (const [seconds, label] of [[52, '0:52'], [59, '0:59'], [60, '1:00']]) {
     await setTime(seconds);
