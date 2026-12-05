@@ -61,6 +61,9 @@ assert.match(links, /Links/);
 const about = await readFile(resolve(output, 'about/index.html'), 'utf8');
 assert.match(about, /data-song-card/);
 assert.ok(about.includes('data-song-card'), 'Keep song markup and lazy runtime');
+assert.equal(parse(about).querySelector('table-of-contents'), null, 'About page has no article TOC');
+const notFound = parse(await readFile(resolve(output, '404.html'), 'utf8'));
+assert.equal(notFound.querySelector('.nv-nav a[aria-current="page"]'), null, '404 page must not highlight a navigation tab');
 const publicDocuments = (await readdir(output, { recursive: true })).filter(file => file.endsWith('.html') && !file.startsWith('admin'));
 for (const file of publicDocuments) {
   const document = parse(await readFile(resolve(output,file),'utf8'));
@@ -95,7 +98,12 @@ const admin = await readFile(resolve(output,'admin/index.html'),'utf8');
 for (const file of ['admin/components.js', 'admin/editor.css', 'admin/preview.css', 'admin/mdx-editor.js', 'admin/interface.js', 'admin/preview.js']) await access(resolve(output, file));
 assert.ok(admin.indexOf('/admin/components.js') < admin.indexOf('/admin/editor.js'), 'Load component serializers before the editor');
 assert.match(admin, /decap-cms@3\.17\.1\//);
+assert.match(admin, /decap-cms@3\.17\.1\/dist\/decap-cms\.js"[^>]*integrity="sha384-[A-Za-z0-9+/=]+"[^>]*crossorigin="anonymous"/, 'Pin Decap CMS CDN script with SRI');
 assert.ok(admin.includes('type="module"') && admin.includes('/_astro/'), 'Bundle the MDX parser for the static admin page');
+for (const asset of (await readdir(resolve(output, '_astro'))).filter(file => file.endsWith('.js'))) {
+  const bundle = await readFile(resolve(output, '_astro', asset), 'utf8');
+  assert.ok(!/cdn\.jsdelivr\.net\/npm\/mermaid|unpkg\.com\/mermaid/.test(bundle), `_astro/${asset}: Mermaid must load from the local bundle rather than a CDN`);
+}
 const cmsConfig = await readFile(resolve(output,'admin/config.yml'),'utf8');
 assert.match(cmsConfig, /repo: Chen017\/Blog/);
 assert.ok(!/local_backend:|Spr-Aachen\/Twilight/.test(cmsConfig), 'Production config must use the correct repository without a local proxy');

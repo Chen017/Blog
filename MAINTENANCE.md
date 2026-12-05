@@ -55,7 +55,7 @@ The image postprocessor selects AVIF only when every responsive size is smaller 
 
 Measure performance changes with repeated comparisons under the same browser and network settings. Distinguish observed paint and presentation timing from Lighthouse's simulated metrics; resource-size reductions do not imply an equal loading-time or score improvement.
 
-See [CMS_SETUP.md](CMS_SETUP.md) for writing and GitHub login setup. OAuth credentials are delivered from encrypted repository Secrets into the VPS `.env`, never browser files or the image build context. The deploy check verifies the auth route when credentials are configured.
+See [CMS_SETUP.md](CMS_SETUP.md) for writing and GitHub login setup. OAuth credentials are delivered from encrypted repository Secrets into the VPS `.env`, never browser files or the image build context. The deploy check verifies the auth route when credentials are configured. `/admin/` pins `decap-cms@3.17.1` with a SHA-384 SRI hash (`crossorigin="anonymous"`), frontend Mermaid diagrams dynamically import the locally bundled `mermaid` package on demand rather than fetching from a CDN, and `nginx.conf` applies baseline security headers (`server_tokens off`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, dotfile denial) plus per-client rate limiting on `/oauth` without adding a main-site CSP that would disrupt Umami or external media assets.
 
 ## Optional analytics counts
 

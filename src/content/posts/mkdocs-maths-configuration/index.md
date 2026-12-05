@@ -6,7 +6,7 @@ category: "Development"
 cover: "mkdocs-2025-02-27-213409.png"
 ---
 
-# Background
+## Background
 
 I use markdown editor to type maths and cs notes, then i use a plugin to publish the .md file into the directory of ECS. Then i can see my note in mkdocs.
 
@@ -21,9 +21,9 @@ However, there are **3 issues**:
 
 Thus here is the solution
 
-# Solution
+## Solution
 
-## Maths formula rendering
+### Maths formula rendering
 
 1.  add the following code to `mkdocs.yml`
     
@@ -71,7 +71,7 @@ document$.subscribe(({ body }) => {
 6.  reboot mkdocs service
     
 
-## File ordering by creation time
+### File ordering by creation time
 
 I use python to generate a manual navigation tree and add it into `mkdocs.yml` , then i just need to set up a cron job.
 
@@ -224,7 +224,7 @@ Example:
 
 ![](mkdocs-2025-02-27-213409.png)
 
-## Issue of breaking into new lines in list
+### Issue of breaking into new lines in list
 
 :::tip
 If you don't encounter this line-break issue with list items in MkDocs, you can skip this section.
@@ -267,86 +267,87 @@ Thus i also use a python script
 2.  create `format_lists.py`
     
 3.  add the following code
-    
 
-    import os
-    import re
-    import logging
-    
-    # Configure logging, record to file and console
-    logging.basicConfig(
-        level=logging.INFO,  # Set log level to INFO, reducing debug information
-        format='%(asctime)s - %(levelname)s - %(message)s',
-        handlers=[
-            logging.FileHandler('format_lists.log'),
-            logging.StreamHandler()
-        ]
-    )
-    
-    def is_top_level_list_item(line):
-        """Check if a line is a top-level ordered list item (e.g., '1.', '2.'), with no indentation"""
-        stripped_line = line.lstrip()
-        return re.match(r'^\d+\.\s', stripped_line) is not None and not line.startswith((' ', '\t'))
-    
-    def is_list_item_content(line):
-        """Check if a line is content of a list item (indented or empty line)"""
-        return line.startswith((' ', '\t')) or line.strip() == ''
-    
-    def process_markdown_file(file_path):
-        """Process a single Markdown file, adding an empty line between top-level ordered list items"""
-        logging.info(f"Starting to process file: {file_path}")
-        with open(file_path, 'r', encoding='utf-8') as file:
-            lines = file.readlines()
-    
-        new_lines = []
-        in_code_block = False
-        in_list_item = False  # Flag to indicate whether processing list item content
-    
-        for i, line in enumerate(lines):
-            stripped = line.strip()
-    
-            # Skip code blocks
-            if stripped.startswith('```'):
-                in_code_block = not in_code_block
+```python
+import os
+import re
+import logging
+
+# Configure logging, record to file and console
+logging.basicConfig(
+    level=logging.INFO,  # Set log level to INFO, reducing debug information
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler('format_lists.log'),
+        logging.StreamHandler()
+    ]
+)
+
+def is_top_level_list_item(line):
+    """Check if a line is a top-level ordered list item (e.g., '1.', '2.'), with no indentation"""
+    stripped_line = line.lstrip()
+    return re.match(r'^\d+\.\s', stripped_line) is not None and not line.startswith((' ', '\t'))
+
+def is_list_item_content(line):
+    """Check if a line is content of a list item (indented or empty line)"""
+    return line.startswith((' ', '\t')) or line.strip() == ''
+
+def process_markdown_file(file_path):
+    """Process a single Markdown file, adding an empty line between top-level ordered list items"""
+    logging.info(f"Starting to process file: {file_path}")
+    with open(file_path, 'r', encoding='utf-8') as file:
+        lines = file.readlines()
+
+    new_lines = []
+    in_code_block = False
+    in_list_item = False  # Flag to indicate whether processing list item content
+
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+
+        # Skip code blocks
+        if stripped.startswith('```'):
+            in_code_block = not in_code_block
+            new_lines.append(line)
+            continue
+
+        if not in_code_block:
+            if is_top_level_list_item(line):
+                # If currently in a list item and about to start a new list item, insert an empty line
+                if in_list_item:
+                    new_lines.append('\n')
                 new_lines.append(line)
-                continue
-    
-            if not in_code_block:
-                if is_top_level_list_item(line):
-                    # If currently in a list item and about to start a new list item, insert an empty line
-                    if in_list_item:
-                        new_lines.append('\n')
-                    new_lines.append(line)
-                    in_list_item = True
-                else:
-                    new_lines.append(line)
-                    # If not list item content, end the current list item state
-                    if not is_list_item_content(line):
-                        in_list_item = False
+                in_list_item = True
             else:
                 new_lines.append(line)
-    
-        # Check if the file has changed
-        if new_lines != lines:
-            with open(file_path, 'w', encoding='utf-8') as file:
-                file.writelines(new_lines)
-            logging.info(f"File {file_path} has been updated")
+                # If not list item content, end the current list item state
+                if not is_list_item_content(line):
+                    in_list_item = False
         else:
-            logging.info(f"File {file_path} has not changed")
-    
-    def process_directory(directory):
-        """Traverse the directory, processing all Markdown files"""
-        logging.info(f"Starting to process directory: {directory}")
-        for root, _, files in os.walk(directory):
-            for file in files:
-                if file.endswith('.md'):
-                    file_path = os.path.join(root, file)
-                    process_markdown_file(file_path)
-        logging.info(f"Finished processing directory: {directory}")
-    
-    if __name__ == "__main__":
-        directory = '.'  # Process the current directory
-        process_directory(directory)
+            new_lines.append(line)
+
+    # Check if the file has changed
+    if new_lines != lines:
+        with open(file_path, 'w', encoding='utf-8') as file:
+            file.writelines(new_lines)
+        logging.info(f"File {file_path} has been updated")
+    else:
+        logging.info(f"File {file_path} has not changed")
+
+def process_directory(directory):
+    """Traverse the directory, processing all Markdown files"""
+    logging.info(f"Starting to process directory: {directory}")
+    for root, _, files in os.walk(directory):
+        for file in files:
+            if file.endswith('.md'):
+                file_path = os.path.join(root, file)
+                process_markdown_file(file_path)
+    logging.info(f"Finished processing directory: {directory}")
+
+if __name__ == "__main__":
+    directory = '.'  # Process the current directory
+    process_directory(directory)
+```
 
 4.  `python3 format_lists.py`
     
@@ -368,7 +369,7 @@ Here is my directory tree in `/opt/1panel/apps/mkdocs-material/mkdocsmaterial/da
 
 * * *
 
-## Cron task
+### Cron task
 
 Use a cron task to run it automatically. Set it up by your own. Reference:
 

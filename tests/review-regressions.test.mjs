@@ -117,3 +117,66 @@ test('CLI creates a draft bundle, preserves YAML titles and refuses overwrites o
         assert.throws(() => createPost('../escape', root));
     } finally { await rm(root, { recursive: true }); }
 });
+
+test('TOC scroll sync updates active heading when scrolled deep into a later section', async () => {
+    const raw = (await readFile('src/components/sidebar/toc.ts', 'utf8')).replace(/^import[^\n]*\n/gm, '');
+    const context = vm.createContext({
+        HTMLElement: class {},
+        IntersectionObserver: class {},
+        customElements: { get: () => true },
+        NAVBAR_HEIGHT: 72,
+        escapeHtml,
+        getPageHeadings: () => [],
+        requestAnimationFrame: cb => { cb(); return 1; },
+        cancelAnimationFrame() {},
+    });
+    vm.runInContext(`${stripTypeScriptTypes(raw, { mode: 'transform' }).replace('export class', 'class')}\nglobalThis.TOC = TableOfContents;`, context);
+    const toc = new context.TOC();
+    toc.dataset = {};
+    const makeEntry = () => {
+        const classes = new Set();
+        return {
+            offsetTop: 0,
+            offsetHeight: 20,
+            classList: {
+                add: c => classes.add(c),
+                remove: c => classes.delete(c),
+                contains: c => classes.has(c),
+            },
+        };
+    };
+    const tops = [-900, -600, -300, -50, 420];
+    toc.headings = tops.map(top => ({ getBoundingClientRect: () => ({ top }) }));
+    toc.tocEntries = tops.map(() => makeEntry());
+    toc.active = new Array(tops.length).fill(false);
+    toc.active[0] = true; // Simulate stale initial fallback state
+    toc.markVisibleSection([]);
+    assert.deepEqual(Array.from(toc.active), [false, false, false, true, false]);
+    assert.equal(toc.tocEntries[0].classList.contains('visible'), false);
+    assert.equal(toc.tocEntries[3].classList.contains('visible'), true);
+});
+
+test('Header excludes 404 from Writing pagination active state and Archive maps Discoveries label', async () => {
+    const header = await readFile('src/components/site/Header.astro', 'utf8');
+    assert.match(header, /pathname !== "\/404\/"/);
+    const archive = await readFile('src/components/archivePanel.svelte', 'utf8');
+    assert.match(archive, /function displayCategory/);
+    assert.match(archive, /label === "Recommended Projects" \? "Discoveries" : label/);
+});
+
+test('Mermaid loads from local bundle and Nginx sets baseline security headers and OAuth rate limiting', async () => {
+    const mermaidScript = await readFile('src/plugins/mermaid-render-script.js', 'utf8');
+    assert.match(mermaidScript, /import\("mermaid"\)/);
+    assert.ok(!/cdn\.jsdelivr\.net\/npm\/mermaid|unpkg\.com\/mermaid/.test(mermaidScript));
+    const adminPage = await readFile('src/pages/admin/index.astro', 'utf8');
+    assert.match(adminPage, /decap-cms@3\.17\.1\/dist\/decap-cms\.js"[^>]*integrity="sha384-[A-Za-z0-9+/=]+"[^>]*crossorigin="anonymous"/);
+    const nginx = await readFile('nginx.conf', 'utf8');
+    assert.match(nginx, /server_tokens off;/);
+    assert.match(nginx, /limit_req_zone\s+\$cms_oauth_client\s+zone=cms_oauth:/);
+    assert.match(nginx, /limit_req\s+zone=cms_oauth\b/);
+    assert.match(nginx, /location ~ \/\\\.\(\?!well-known/);
+    assert.match(nginx, /X-Content-Type-Options "nosniff" always;/);
+    assert.match(nginx, /X-Frame-Options "SAMEORIGIN" always;/);
+    assert.match(nginx, /Referrer-Policy "strict-origin-when-cross-origin" always;/);
+    assert.ok(!/Content-Security-Policy/.test(nginx), 'Keep main-site nginx config free of blocking CSP rules');
+});

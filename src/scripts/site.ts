@@ -99,6 +99,30 @@ function initializePage() {
  }
 
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+	let lastScrollY = window.scrollY;
+	let readingDirectionFrame = 0;
+	const syncFloatingVisibility = () => {
+		readingDirectionFrame = 0;
+		const currentY = window.scrollY;
+		const delta = currentY - lastScrollY;
+		const nearTop = currentY <= 180;
+		const nearBottom = currentY + window.innerHeight >= document.documentElement.scrollHeight - 120;
+		const tocOpen = Boolean(page.querySelector('.toc-floating-btn[aria-expanded="true"]'));
+		if (nearTop || nearBottom || tocOpen || delta <= -10) {
+			page.classList.remove("is-reading-down");
+			lastScrollY = currentY;
+		} else if (delta >= 18) {
+			page.classList.add("is-reading-down");
+			lastScrollY = currentY;
+		}
+	};
+	const scheduleFloatingVisibility = () => {
+		if (!readingDirectionFrame) readingDirectionFrame = requestAnimationFrame(syncFloatingVisibility);
+	};
+	window.addEventListener("scroll", scheduleFloatingVisibility, { passive: true, signal });
+	signal.addEventListener("abort", () => {
+		if (readingDirectionFrame) cancelAnimationFrame(readingDirectionFrame);
+	});
 	try {
 		const source = JSON.parse(
 			sessionStorage.getItem("voyage:source") || "null",

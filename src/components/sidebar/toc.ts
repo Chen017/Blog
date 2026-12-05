@@ -19,11 +19,22 @@ export class TableOfContents extends HTMLElement {
     private timers = new Set<number>();
     private panelVersion = 0;
     private initFrame: number | null = null;
+    private scrollFrame: number | null = null;
     private queueInit = () => {
         if (this.initFrame !== null) return;
         this.initFrame = requestAnimationFrame(() => {
             this.initFrame = null;
             if (this.isConnected) this.init();
+        });
+    };
+    private scheduleScrollSync = () => {
+        if (this.scrollFrame !== null) return;
+        this.scrollFrame = requestAnimationFrame(() => {
+            this.scrollFrame = null;
+            if (!this.isConnected || !this.headings.length) return;
+            this.fallback();
+            this.toggleActiveHeading();
+            this.scrollToActiveHeading();
         });
     };
     private schedule(callback: () => void, delay: number) {
@@ -63,11 +74,12 @@ export class TableOfContents extends HTMLElement {
     fallback = () => {
         if (!this.headings.length) return;
 
+        const threshold = Math.max(120, Number(this.dataset.navbarHeight || NAVBAR_HEIGHT) + 48);
         let activeIdx = -1;
         for (let i = 0; i < this.headings.length; i++) {
             const heading = this.headings[i];
             const rect = heading.getBoundingClientRect();
-            if (rect.top < 100) {
+            if (rect.top <= threshold) {
                 activeIdx = i;
             } else {
                 break;
@@ -133,17 +145,11 @@ export class TableOfContents extends HTMLElement {
 
     markVisibleSection = (entries: IntersectionObserverEntry[]) => {
         entries.forEach((entry) => {
-            const id = entry.target.getAttribute("id");
-            const idx = id ? this.headingIdxMap.get(id) : undefined;
-            if (idx != undefined)
-                this.active[idx] = entry.isIntersecting;
-
             if (entry.isIntersecting && this.anchorNavTarget == entry.target)
                 this.anchorNavTarget = null;
         });
 
-        if (!this.active.includes(true))
-            this.fallback();
+        this.fallback();
         this.update();
     };
 
@@ -161,6 +167,9 @@ export class TableOfContents extends HTMLElement {
             const idx = this.headingIdxMap.get(id);
             if (idx !== undefined) {
                 this.anchorNavTarget = this.headings[idx];
+                this.markActiveHeading(idx);
+                this.toggleActiveHeading();
+                this.schedule(() => { this.anchorNavTarget = null; }, 500);
             } else {
                 this.anchorNavTarget = null;
             }
@@ -333,8 +342,11 @@ export class TableOfContents extends HTMLElement {
         this.lifecycle = new AbortController();
         const { signal } = this.lifecycle;
         this.addEventListener('click', this.handleAnchorClick, { capture: true, signal });
+        window.addEventListener('scroll', this.scheduleScrollSync, { passive: true, signal });
+        window.addEventListener('resize', this.scheduleScrollSync, { passive: true, signal });
         document.addEventListener(PAGE_READY, this.queueInit, { signal });
         document.addEventListener(PAGE_BEFORE_REPLACE, () => {
+            if (this.scrollFrame !== null) { cancelAnimationFrame(this.scrollFrame); this.scrollFrame = null; }
             this.observer.disconnect();
             this.toggleFloatingPanel(false);
         }, { signal });
@@ -362,6 +374,8 @@ export class TableOfContents extends HTMLElement {
         this.lifecycle?.abort();
         if (this.initFrame !== null) cancelAnimationFrame(this.initFrame);
         this.initFrame = null;
+        if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame);
+        this.scrollFrame = null;
         this.timers.forEach(id => clearTimeout(id));
         this.timers.clear();
         this.headings.forEach((heading) => this.observer.unobserve(heading));

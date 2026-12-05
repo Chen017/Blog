@@ -429,46 +429,15 @@
         currentTheme = isDark ? "dark" : "default";
     }
 
-    // 加载 Mermaid 库
+    // 加载本地打包的 Mermaid 库（按需懒加载，不依赖外部 CDN）
     async function loadMermaid() {
         if (typeof window.mermaid !== "undefined") {
-            return Promise.resolve();
+            return window.mermaid;
         }
-
-        return new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-            script.src =
-                "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js";
-
-            script.onload = () => {
-                console.log("Mermaid library loaded successfully");
-                resolve();
-            };
-
-            script.onerror = (error) => {
-                console.error("Failed to load Mermaid library:", error);
-                // 尝试备用 CDN
-                const fallbackScript = document.createElement("script");
-                fallbackScript.src = "https://unpkg.com/mermaid@11/dist/mermaid.min.js";
-
-                fallbackScript.onload = () => {
-                    console.log("Mermaid library loaded from fallback CDN");
-                    resolve();
-                };
-
-                fallbackScript.onerror = () => {
-                    reject(
-                        new Error(
-                            "Failed to load Mermaid from both primary and fallback CDNs",
-                        ),
-                    );
-                };
-
-                document.head.appendChild(fallbackScript);
-            };
-
-            document.head.appendChild(script);
-        });
+        const module = await import("mermaid");
+        const mermaid = module.default || module;
+        window.mermaid = mermaid;
+        return mermaid;
     }
 
     // 主初始化函数

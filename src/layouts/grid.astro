@@ -13,9 +13,9 @@ import "@styles/interior.css";
 
 interface Props {
     title?: string; description?: string; lang?: string; banner?: string;
-    setOGTypeArticle?: boolean; postSlug?: string; headings?: MarkdownHeading[]; canonical?: string; dynamicOutline?: boolean;
+    setOGTypeArticle?: boolean; postSlug?: string; headings?: MarkdownHeading[]; canonical?: string; dynamicOutline?: boolean; showReadingProgress?: boolean;
 }
-const { title, description, lang, setOGTypeArticle, postSlug, headings = [], canonical, dynamicOutline = false } = Astro.props;
+const { title, description, lang, setOGTypeArticle, postSlug, headings = [], canonical, dynamicOutline = false, showReadingProgress = true } = Astro.props;
 const hasOutline = headings.length > 0 || dynamicOutline;
 const hasIntro = Astro.slots.has("intro");
 ---
@@ -27,7 +27,7 @@ const hasIntro = Astro.slots.has("intro");
         <main id="site-main" tabindex="-1">
             {hasIntro && <div class="vs-article-intro"><slot name="intro" /></div>}
             <div class:list={["vs-shell", { "vs-reading": hasOutline, "vs-article-layout": hasIntro, "vs-single-reading": hasIntro && !hasOutline }]}>
-                {hasIntro && <aside class="vs-reading-progress" aria-label="Reading progress"><span>READING</span><div class="vs-progress-track"><i data-progress-bar></i><input data-progress-input type="range" min="0" max="100" step="1" value="0" aria-label="Reading position" aria-valuetext="0%" disabled /></div><output data-progress-value>0%</output><a href="/#nv-writing">All writing ↗</a></aside>}
+                {hasIntro && showReadingProgress && <aside class="vs-reading-progress" aria-label="Reading progress"><span>READING</span><div class="vs-progress-track"><i data-progress-bar></i><input data-progress-input type="range" min="0" max="100" step="1" value="0" aria-label="Reading position" aria-valuetext="0%" disabled /></div><output data-progress-value>0%</output><a href="/#nv-writing">All writing ↗</a></aside>}
                 <div id="content-wrapper"><slot /></div>
                 {hasOutline && <aside class="vs-outline" aria-label="Article outline"><Toc depth={6} /></aside>}
             </div>

@@ -10,7 +10,7 @@ const titles = Object.fromEntries(posts.map(post => [getPostUrl(post), post.data
 const icons = localIcons(["material-symbols:search", "material-symbols:close"]);
 const links = [
     { name: "Home", href: home ? "#nv-home" : "/", active: home },
-    { name: "Writing", href: "/archive/", active: Astro.url.pathname === "/archive/" || Astro.url.pathname.startsWith("/posts/") || /^\/\d+\/$/.test(Astro.url.pathname) },
+    { name: "Writing", href: "/archive/", active: Astro.url.pathname === "/archive/" || Astro.url.pathname.startsWith("/posts/") || (Astro.url.pathname !== "/404/" && /^\/[1-9]\d*\/$/.test(Astro.url.pathname)) },
     { name: "Links", href: "/friends/", active: Astro.url.pathname === "/friends/" },
     { name: "About", href: "/about/", active: Astro.url.pathname === "/about/" },
 ];

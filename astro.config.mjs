@@ -68,7 +68,7 @@ export default defineConfig({
                 pluginLanguageBadge(),
             ],
             defaultProps: {
-                wrap: true,
+                wrap: false,
                 overridesByLang: {
                     shellsession: {
                         showLineNumbers: false,
@@ -157,6 +157,8 @@ export default defineConfig({
                     behavior: "append",
                     properties: {
                         className: ["anchor"],
+                        ariaHidden: "true",
+                        tabIndex: -1,
                     },
                     content: {
                         type: "element",

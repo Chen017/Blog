@@ -4,9 +4,9 @@ import Markdown from "@components/common/markdown.astro";
 import GridLayout from "@layouts/grid.astro";
 const about = await getEntry("spec", "about");
 if (!about) throw new Error("About page content not found");
-const { Content, headings } = await render(about);
+const { Content } = await render(about);
 ---
-<GridLayout title="About" description="Eta Lib. — mathematics, code, and the rest of life." {headings}>
+<GridLayout title="About" description="Eta Lib. — mathematics, code, and the rest of life.">
     <section class="vs-about">
         <div class="vs-about-intro"><span class="vs-kicker">THE PERSON BEHIND THE PAGES</span></div>
         <Markdown class="vs-about-content"><Content /></Markdown>

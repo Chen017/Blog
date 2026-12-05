@@ -57,6 +57,7 @@ const next = adjacent(entry.data.prevSlug);
 const published = entry.data.published!.toISOString().slice(0,10);
 const updated = entry.data.updated?.toISOString().slice(0,10);
 const shortNote = !entry.data.encrypted && copy.category === "Life" && Number(remarkPluginFrontmatter.words) < 160;
+const outlineHeadings = entry.data.encrypted || headings.length < 2 ? [] : headings;
 const jsonLd = {
     "@context": "https://schema.org", "@type": "BlogPosting", headline: copy.title,
     description: copy.description, author: { "@type": "Person", name: profileConfig.name, url: Astro.site },
@@ -65,7 +66,7 @@ const jsonLd = {
     mainEntityOfPage: new URL(getPostUrl(entry), Astro.site).toString(),
 };
 ---
-<GridLayout title={copy.title} description={copy.description} lang={entry.data.lang || "en"} canonical={getPostUrl(entry)} setOGTypeArticle postSlug={entry.id} dynamicOutline={entry.data.encrypted} headings={entry.data.encrypted ? [] : headings}>
+<GridLayout title={copy.title} description={copy.description} lang={entry.data.lang || "en"} canonical={getPostUrl(entry)} setOGTypeArticle postSlug={entry.id} dynamicOutline={entry.data.encrypted} headings={outlineHeadings} showReadingProgress={!shortNote}>
     <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\u003c')} />
         <header slot="intro" class="vs-article-head" data-kind={shortNote ? "note" : "essay"} data-title-length={copy.title.length > 85 ? "long" : "short"}>
             <div class="vs-return-links"><button type="button" class="vs-source-back" data-source-back hidden>← Back to selection</button><a class="vs-back" href="/#nv-writing">All writing ↗</a></div>
