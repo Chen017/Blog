@@ -121,6 +121,7 @@ Article-title morphs are a separate 620ms transition. `voyage:source` pairs one 
 | Maintenance browser reproduction: Firefox Enter produced a trusted click with `detail:1`, `pointerType:""` | Detect non-pointer activation using the empty PointerEvent pointer type as well as zero detail. Preserve focused-anchor checks; mouse/touch must not acquire keyboard-return focus. Covered by paired keyboard/pointer entry-history browser scenarios. |
 | First cloud run: the initial 5s timer cleared incoming preparation before a delayed page-load; a slow-module browser test reproduced it locally | Cancel the initial fallback at before-swap, retain its direct-load recovery and listener cleanup. Do not extend the delay to move the same race later. |
 | Main-menu snapshots exposed the plain root canvas during the full-width slide | Reuse the loaded sky as the transition group's background. Assert the original directions and timing and check the formerly blank interval in the Writing-to-Links compositor frame. |
+| Switching Home category tabs flashed delayed entering cards at full opacity and replayed loaded cover reveals | Use `fill: "backwards"` with an independent entering-card stagger index, skip no-op tab clicks and unchanged DOM re-appends, and clear `data-ready` once `cover-reveal` settles or hides. Covered by `voyage-motion.test.mjs` and `motion.spec.mjs`. |
 
 ## CI/CD and recovery
 

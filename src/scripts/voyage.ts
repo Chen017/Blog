@@ -128,7 +128,15 @@ function initializeVoyage(
 		const before = new Map(
 			entries
 				.filter((entry) => motion && !entry.hidden)
-				.map((entry) => [entry, entry.getBoundingClientRect()]),
+				.map((entry) => {
+					const rect = entry.getBoundingClientRect();
+					let opacity = 1;
+					if (typeof getComputedStyle === "function") {
+						const parsed = Number.parseFloat(getComputedStyle(entry).opacity);
+						if (Number.isFinite(parsed)) opacity = parsed;
+					}
+					return [entry, { rect, opacity }] as const;
+				}),
 		);
 		for (const entry of entries)
 			entry.getAnimations().forEach((animation) => {
@@ -146,38 +154,56 @@ function initializeVoyage(
 		let count = 0;
 		for (const entry of sorted) {
 			const shouldHide = category !== "All" && entry.dataset.category !== category;
-			if (entry.hidden !== shouldHide) entry.hidden = shouldHide;
+			if (entry.hidden !== shouldHide) {
+				if (shouldHide) {
+					const cover = entry.querySelector<HTMLElement>("deferred-cover[data-ready]");
+					if (cover) delete cover.dataset.ready;
+				}
+				entry.hidden = shouldHide;
+			}
 			if (!entry.hidden) count++;
 		}
-		grid.append(...sorted);
+		const currentChildren = grid.children;
+		const needsReorder =
+			!currentChildren ||
+			currentChildren.length !== sorted.length ||
+			sorted.some((entry, idx) => currentChildren[idx] !== entry);
+		if (needsReorder) {
+			for (const entry of sorted) {
+				const cover = entry.querySelector<HTMLElement>("deferred-cover[data-ready]");
+				if (cover) delete cover.dataset.ready;
+			}
+			grid.append(...sorted);
+		}
 		const after = new Map(
 			sorted
 				.filter((entry) => motion && !entry.hidden)
 				.map((entry) => [entry, entry.getBoundingClientRect()]),
 		);
-		let index = 0;
+		let enterIndex = 0;
 		for (const entry of sorted) {
 			const current = after.get(entry);
 			if (current && motion) {
 				const previous = before.get(entry);
+				const delay = previous ? 0 : Math.min(enterIndex++, 4) * 20;
 				animate(
 					entry,
 					[
 						{
-							opacity: previous ? 1 : 0,
+							opacity: previous ? previous.opacity : 0,
 							translate: previous
-								? `${previous.left - current.left}px ${previous.top - current.top}px`
+								? `${previous.rect.left - current.left}px ${previous.rect.top - current.top}px`
 								: "0 12px",
 						},
 						{ opacity: 1, translate: "0 0" },
 					],
 					{
 						duration: 320,
-						delay: previous ? 0 : Math.min(index, 4) * 20,
+						delay,
+						fill: "backwards",
 						easing: "cubic-bezier(.2,.8,.2,1)",
 					},
 				);
-				index++;
 			}
 		}
 		for (const button of buttons) {
@@ -336,7 +362,9 @@ function initializeVoyage(
 	function attachHomeInteractions() {
 		for (const button of buttons) {
 			button.addEventListener("click", () => {
-				category = button.dataset.category || "All";
+				const nextCategory = button.dataset.category || "All";
+				if (nextCategory === category) return;
+				category = nextCategory;
 				updateEntries();
 			});
 		}

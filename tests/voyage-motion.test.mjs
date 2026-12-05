@@ -680,3 +680,125 @@ test("Home headline is never targeted by generic heading motion", async () => {
  assert.doesNotMatch(css, /data-voyage-preparing\]:not\(\[data-voyage-opening\]\)[^}]*\.nv-titleblock h1/, "stale generic hero reveal styles are removed");
  assert.match(css, /data-voyage-opening[^}]*\.nv-titleblock h1 em/, "only the first-visit opening state prepares the hero");
 });
+
+test("category filter switches backfill delayed entrances, avoid redundant DOM reorders, and ignore active re-clicks", async () => {
+ const raw = await readFile("src/scripts/voyage.ts", "utf8");
+ const program = stripTypeScriptTypes(raw.slice(raw.indexOf("let homeController")), {
+  mode: "transform",
+ });
+ const elements = new Map();
+ const root = new ElementStub();
+ let appendCalls = 0;
+ const makeCover = (ready = true) => {
+  const cover = new ElementStub();
+  cover.dataset = ready ? { loaded: "true", ready: "true" } : { loaded: "true" };
+  return cover;
+ };
+ const makeEntry = (id, category, date) => {
+  const entry = new ElementStub();
+  const cover = makeCover(true);
+  entry.id = id;
+  entry.dataset = { category, date };
+  entry.cover = cover;
+  entry.opacity = "1";
+  entry.querySelector = (sel) => (sel === "deferred-cover[data-ready]" && "ready" in cover.dataset ? cover : null);
+  entry.getBoundingClientRect = () => ({ left: 0, top: entry.hidden ? 0 : 100, width: 100, height: 100 });
+  return entry;
+ };
+ const cards = [
+  makeEntry("dev-1", "Development", "2026-04-01"),
+  makeEntry("life-1", "Life", "2026-03-01"),
+  makeEntry("dev-2", "Development", "2026-02-01"),
+  makeEntry("life-2", "Life", "2026-01-01"),
+  makeEntry("dev-3", "Development", "2025-12-01"),
+ ];
+ const allBtn = new ElementStub();
+ allBtn.dataset = { category: "All" };
+ const lifeBtn = new ElementStub();
+ lifeBtn.dataset = { category: "Life" };
+ const devBtn = new ElementStub();
+ devBtn.dataset = { category: "Development" };
+ const orderSelect = new ElementStub();
+ orderSelect.value = "recent";
+ orderSelect.selectedOptions = [{ textContent: "Newest first" }];
+ elements.set(".nv-order select", orderSelect);
+ root.querySelector = (selector) => {
+  if (!elements.has(selector)) elements.set(selector, new ElementStub());
+  return elements.get(selector);
+ };
+ root.querySelectorAll = (selector) =>
+  selector === "button[data-category]" ? [allBtn, lifeBtn, devBtn] : [];
+ const grid = root.querySelector(".nv-grid");
+ grid.children = [...cards];
+ grid.querySelectorAll = () => cards;
+ grid.append = (...nodes) => {
+  appendCalls++;
+  grid.children = [...nodes];
+ };
+ root.querySelector(".nv-graph-trigger").querySelectorAll = () => [];
+ const media = { matches: false, addEventListener() {} };
+ const context = vm.createContext({
+  compareHomeEntries,
+  announcePageReady() {},
+  CLOSE_PANELS: "close-panels",
+  PAGE_BEFORE_REPLACE: "before-replace",
+  getComputedStyle: (el) => ({ opacity: el.opacity ?? "1" }),
+  document: {
+   hidden: false,
+   documentElement: new ElementStub(),
+   getElementById: (id) => (id === "voyage-afterhours" ? root : null),
+   addEventListener() {},
+   dispatchEvent() {},
+  },
+  window: {
+   __voyageHomeTransition: null,
+   matchMedia: () => media,
+   location: { pathname: "/", hash: "" },
+   addEventListener() {},
+  },
+  location: { pathname: "/", hash: "" },
+  history: { state: null, replaceState() {} },
+  ResizeObserver: class { observe() {} disconnect() {} },
+  AbortController,
+  cancelAnimationFrame() {},
+  requestAnimationFrame: (cb) => setTimeout(cb, 0),
+  Event,
+  CustomEvent,
+ });
+ vm.runInContext(program, context);
+
+ // 1. All -> Life: surviving Life cards keep delay 0, hidden Dev cards clear stale data-ready, no grid.append
+ lifeBtn.listeners.click();
+ assert.equal(appendCalls, 0, "category-only filter does not re-append grid children");
+ assert.equal(cards[0].cover.dataset.ready, undefined, "hidden card clears stale data-ready");
+ assert.equal(cards[1].animations.at(-1).options.delay, 0);
+ assert.equal(cards[1].animations.at(-1).options.fill, "backwards");
+
+ // 2. Re-clicking already-active Life is a no-op
+ const lifeAnimCount = cards[1].animations.length;
+ lifeBtn.listeners.click();
+ assert.equal(cards[1].animations.length, lifeAnimCount, "clicking active tab does not re-animate cards");
+
+ // 3. Life -> Development: newly entering Dev cards start at opacity 0 with fill: backwards and staggered delays
+ devBtn.listeners.click();
+ assert.equal(appendCalls, 0, "Life -> Development keeps sorted DOM order without re-appending");
+ const devAnims = [cards[0], cards[2], cards[4]].map((c) => c.animations.at(-1));
+ assert.deepEqual(devAnims.map((a) => a.options.delay), [0, 20, 40]);
+ assert.ok(devAnims.every((a) => a.options.fill === "backwards"));
+ assert.ok(devAnims.every((a) => a.keyframes[0].opacity === 0));
+
+ // 4. Development -> All: newly entering Life cards stagger from delay 0 (not inflated by surviving Dev cards)
+ // Simulate interrupting a mid-fade card
+ cards[1].opacity = "0.4";
+ allBtn.listeners.click();
+ assert.equal(cards[1].animations.at(-1).options.delay, 0, "first entering card back into All starts at delay 0");
+ assert.equal(cards[3].animations.at(-1).options.delay, 20, "second entering card back into All gets 20ms delay");
+ assert.equal(cards[0].animations.at(-1).keyframes[0].opacity, 1);
+
+ // 5. Changing sort order reorders grid children and clears stale cover data-ready
+ cards[1].cover.dataset.ready = "true";
+ orderSelect.value = "oldest";
+ orderSelect.listeners.change();
+ assert.equal(appendCalls, 1, "changing order re-appends sorted grid children");
+ assert.equal(cards[1].cover.dataset.ready, undefined, "reordered cards clear stale data-ready");
+});

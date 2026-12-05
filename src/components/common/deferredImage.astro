@@ -53,7 +53,10 @@ const markup = await Astro.slots.render("default");
             }
         }
 
-        disconnectedCallback() { DeferredCover.observer?.unobserve(this); }
+        disconnectedCallback() {
+            DeferredCover.observer?.unobserve(this);
+            delete this.dataset.ready;
+        }
 
         reveal(immediate = false) {
             const template = this.querySelector("template");
@@ -85,8 +88,24 @@ const markup = await Astro.slots.render("default");
                     // Wait for decoding so the fade never reveals undecoded pixels.
                     try { await image.decode(); } catch { /* A responsive source may change while decoding. */ }
                     delete this.dataset.loading;
-                    this.dataset.ready = "true";
                     if (key) loadedCovers.add(key);
+                    const reduceMotion =
+                        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ||
+                        document.documentElement?.getAttribute("data-motion") === "off";
+                    if (!reduceMotion && !document.hidden && this.isConnected && !this.closest("[hidden]")) {
+                        let revealTimer = 0;
+                        const clearReady = () => {
+                            clearTimeout(revealTimer);
+                            image.removeEventListener("animationend", clearReady);
+                            image.removeEventListener("animationcancel", clearReady);
+                            delete this.dataset.ready;
+                        };
+                        image.addEventListener("animationend", clearReady, { once: true });
+                        image.addEventListener("animationcancel", clearReady, { once: true });
+                        // Fallback if the card becomes hidden or motion is disabled before animationend fires.
+                        revealTimer = window.setTimeout(clearReady, 500);
+                        this.dataset.ready = "true";
+                    }
                 };
                 const failed = () => {
                     cleanup();

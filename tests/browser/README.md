@@ -76,7 +76,10 @@ Headless/virtual GPU results cannot establish all physical GPU/OS behavior.
   effect counts and original opening/return timing; rAF samples during natural
   return animation; no downward restart; return effects created before native
   transition completion; the original full-width slides on both root snapshots
-  and reuse of the already loaded sky in the transition group.
+  and reuse of the already loaded sky in the transition group; and Home
+  category filter and sort transitions (backwards-filled staggered entry without
+  delay-window opacity flashes, no-op active re-clicks, and one-shot cover
+  reveals that do not replay when cards hide or reorder).
 - `visual.spec.mjs`: production viewport PNGs and selected compositor frames.
   Real native animations are paused/searched at selected times for repeatable
   screenshots; they are not replaced by mocked animations. Natural playback is

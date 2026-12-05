@@ -96,3 +96,102 @@ test('interior headings keep their separate staggered entrances', async ({ page 
     expect(flourish[0].timing).toMatchObject({ duration: 820, delay: 190 });
   }
 });
+
+test('category filter and sort transitions hold delayed cards hidden and do not replay loaded covers', async ({ page }) => {
+  await visit(page);
+  await page.locator('#nv-writing').evaluate(el => el.scrollIntoView({ behavior: 'instant', block: 'start' }));
+  // Wait for initially visible covers to decode and finish their one-shot reveal.
+  await page.waitForFunction(() => {
+    const visibleCovers = [...document.querySelectorAll('.nv-entry:not([hidden]) deferred-cover')].filter(dc => {
+      const rect = dc.getBoundingClientRect();
+      return rect.top < window.innerHeight + 350 && rect.bottom > 0;
+    });
+    return visibleCovers.length > 0 && visibleCovers.every(dc => {
+      const img = dc.querySelector('img');
+      return img && img.complete && img.naturalWidth > 0 && !dc.hasAttribute('data-loading') && !dc.hasAttribute('data-ready');
+    });
+  });
+
+  await page.evaluate(() => {
+    window.__filterProbe = { snapshots: [] };
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest?.('.nv-filters button[data-category], .nv-order-options button[data-order]')) return;
+      queueMicrotask(() => {
+        const visible = [...document.querySelectorAll('.nv-entry:not([hidden])')];
+        window.__filterProbe.snapshots.push(visible.map(entry => {
+          const anim = entry.getAnimations()[0];
+          const timing = anim?.effect?.getTiming();
+          const dc = entry.querySelector('deferred-cover');
+          const img = dc?.querySelector('img');
+          const coverLoaded = Boolean(dc?.hasAttribute('data-loaded') && img?.complete && img?.naturalWidth > 0);
+          return {
+            id: entry.id,
+            opacity: Number.parseFloat(getComputedStyle(entry).opacity),
+            delay: timing?.delay ?? null,
+            fill: timing?.fill ?? null,
+            animCount: entry.getAnimations().length,
+            coverLoaded,
+            imgOpacity: img ? Number.parseFloat(getComputedStyle(img).opacity) : null,
+            coverReplays: img ? img.getAnimations().filter(a => a.animationName === 'cover-reveal').length : 0,
+          };
+        }));
+      });
+    });
+  });
+
+  const waitCardsSettled = () => page.waitForFunction(() =>
+    [...document.querySelectorAll('.nv-entry')].every(e => e.getAnimations().length === 0) &&
+    [...document.querySelectorAll('.nv-entry:not([hidden]) deferred-cover')].every(dc => {
+      const img = dc.querySelector('img');
+      return !dc.hasAttribute('data-ready') && (!img || img.getAnimations().every(a => a.animationName !== 'cover-reveal'));
+    })
+  );
+
+  // 1. Everything -> Life
+  await page.locator('.nv-filters button[data-category="Life"]').click();
+  await waitCardsSettled();
+
+  // 2. Life -> Development (entering cards with delay > 0 must hold opacity 0 via fill: backwards)
+  await page.locator('.nv-filters button[data-category="Development"]').click();
+  const devSnap = await page.evaluate(() => window.__filterProbe.snapshots.at(-1));
+  expect(devSnap.length).toBeGreaterThan(1);
+  for (const card of devSnap) {
+    expect(card.fill).toBe('backwards');
+    if (card.delay > 0) expect(card.opacity).toBe(0);
+    if (card.coverLoaded) {
+      expect(card.coverReplays).toBe(0);
+      expect(card.imgOpacity).toBe(1);
+    }
+  }
+  await waitCardsSettled();
+
+  // 3. Development -> Everything (newly entering cards stagger from 0ms without replaying loaded covers)
+  await page.locator('.nv-filters button[data-category="All"]').click();
+  const allSnap = await page.evaluate(() => window.__filterProbe.snapshots.at(-1));
+  expect(allSnap.some(c => c.delay === 20 && c.opacity === 0)).toBe(true);
+  for (const card of allSnap) {
+    expect(card.fill).toBe('backwards');
+    if (card.coverLoaded) {
+      expect(card.coverReplays).toBe(0);
+      expect(card.imgOpacity).toBe(1);
+    }
+  }
+  await waitCardsSettled();
+
+  // 4. Re-clicking already-active Everything does not restart animations
+  await page.locator('.nv-filters button[data-category="All"]').click();
+  const repeatSnap = await page.evaluate(() => window.__filterProbe.snapshots.at(-1));
+  expect(repeatSnap.every(c => c.animCount === 0 && c.coverReplays === 0)).toBe(true);
+
+  // 5. Reordering cards does not replay already-loaded covers
+  await page.locator('.nv-order-menu summary').click();
+  await page.locator('.nv-order-options [data-order="oldest"]').click();
+  const orderSnap = await page.evaluate(() => window.__filterProbe.snapshots.at(-1));
+  for (const card of orderSnap) {
+    if (card.coverLoaded) {
+      expect(card.coverReplays).toBe(0);
+      expect(card.imgOpacity).toBe(1);
+    }
+  }
+  await waitCardsSettled();
+});
