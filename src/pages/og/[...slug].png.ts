@@ -107,12 +107,20 @@ export async function GET({
     const avatarBuffer = fs.readFileSync(avatarPath);
     const avatarBase64 = `data:image/png;base64,${avatarBuffer.toString("base64")}`;
 
-    let iconPath = `./public${defaultFavicons[0].src}`;
-    if (siteConfig.favicon.length > 0) {
-        iconPath = `./public${siteConfig.favicon[0].src}`;
-    }
+    const preferredPngIcon = "./public/favicon/icon.png";
+    const pngFavicon = siteConfig.favicon.find((item) => item.src.toLowerCase().endsWith(".png"))
+        ?? defaultFavicons.find((item) => item.src.toLowerCase().endsWith(".png"));
+    const fallbackIcon = siteConfig.favicon[0] ?? defaultFavicons[0];
+    const iconPath = fs.existsSync(preferredPngIcon)
+        ? preferredPngIcon
+        : `./public${(pngFavicon ?? fallbackIcon).src}`;
+    const iconMime = iconPath.toLowerCase().endsWith(".svg")
+        ? "image/svg+xml"
+        : iconPath.toLowerCase().endsWith(".ico")
+            ? "image/x-icon"
+            : "image/png";
     const iconBuffer = fs.readFileSync(iconPath);
-    const iconBase64 = `data:image/png;base64,${iconBuffer.toString("base64")}`;
+    const iconBase64 = `data:${iconMime};base64,${iconBuffer.toString("base64")}`;
 
     const hue = siteConfig.themeColor.hue;
     const primaryColor = `hsl(${hue}, 90%, 65%)`;

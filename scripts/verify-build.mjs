@@ -5,10 +5,20 @@ import { parse } from 'node-html-parser';
 import { verifyCardImages } from './lib/verify-card-images.mjs';
 
 const output = resolve('dist');
-for (const file of ['index.html', 'archive/index.html', 'friends/index.html', 'about/index.html', 'skills/index.html', 'admin/index.html', 'admin/config.yml', 'admin/editor.js', '404.html', 'sitemap-index.xml', 'pagefind/pagefind.js', 'pagefind/pagefind-entry.json']) {
+for (const file of ['index.html', 'archive/index.html', 'friends/index.html', 'about/index.html', 'skills/index.html', 'admin/index.html', 'admin/config.yml', 'admin/editor.js', '404.html', 'sitemap-index.xml', 'pagefind/pagefind.js', 'pagefind/pagefind-entry.json', 'favicon.ico', 'favicon/favicon.svg', 'favicon/favicon.ico', 'favicon/icon.png', 'favicon/apple-touch-icon.png']) {
   await access(resolve(output, file));
 }
 const home = parse(await readFile(resolve(output, 'index.html'), 'utf8'));
+for (const pagePath of ['index.html', 'admin/index.html']) {
+  const pageDoc = pagePath === 'index.html' ? home : parse(await readFile(resolve(output, pagePath), 'utf8'));
+  assert.ok(pageDoc.querySelector('link[rel="icon"][type="image/svg+xml"]'), `${pagePath}: missing vector SVG favicon`);
+  assert.ok(pageDoc.querySelector('link[rel="apple-touch-icon"]'), `${pagePath}: missing apple-touch-icon`);
+  for (const iconLink of pageDoc.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) {
+    const href = iconLink.getAttribute('href');
+    assert.ok(href && href.startsWith('/'), `${pagePath}: invalid icon href ${href}`);
+    await access(resolve(output, href.slice(1)));
+  }
+}
 assert.ok(!home.querySelector('html').classList.contains('is-loading'), 'Static HTML must remain readable without JavaScript');
 assert.ok(home.querySelector('script[src="https://cloud.umami.is/script.js"]'), 'Keep the custom Umami script');
 assert.ok(home.querySelectorAll('script').some(script => script.textContent.includes('github-dark')), 'Keep dark mode initialization');

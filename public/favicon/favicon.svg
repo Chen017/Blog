@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <clipPath id="tile">
+      <rect x="0" y="0" width="64" height="64" rx="16" ry="16" />
+    </clipPath>
+
+    <!-- Voyage midnight sky base -->
+    <radialGradient id="sky" cx="44" cy="18" r="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#182742" />
+      <stop offset="48%" stop-color="#0c1426" />
+      <stop offset="100%" stop-color="#070b15" />
+    </radialGradient>
+
+    <!-- Subtle upper-right twilight nebula wash -->
+    <radialGradient id="nebula" cx="49" cy="14" r="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7e5a7f" stop-opacity="0.22" />
+      <stop offset="52%" stop-color="#456493" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#080c17" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Subtle lower-left seafoam atmosphere wash -->
+    <radialGradient id="seafoam-wash" cx="15" cy="50" r="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#abdcd1" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#080c17" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Central planetary sphere -->
+    <radialGradient id="planet-fill" cx="40" cy="24" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#172640" />
+      <stop offset="58%" stop-color="#0b1222" />
+      <stop offset="100%" stop-color="#070b14" />
+    </radialGradient>
+
+    <!-- Luminous planetary rim -->
+    <linearGradient id="planet-rim" x1="44" y1="20" x2="20" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e6eef8" stop-opacity="0.92" />
+      <stop offset="42%" stop-color="#abdcd1" stop-opacity="0.82" />
+      <stop offset="100%" stop-color="#6d83a8" stop-opacity="0.35" />
+    </linearGradient>
+
+    <!-- Front orbital arc gradient -->
+    <linearGradient id="orbit-front" x1="15" y1="47" x2="53" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#abdcd1" />
+      <stop offset="52%" stop-color="#e2eaf6" />
+      <stop offset="100%" stop-color="#f0eef0" />
+    </linearGradient>
+
+    <!-- Primary star radial halo (no Gaussian blur filter for small-size sharpness) -->
+    <radialGradient id="star-a-halo" cx="50.6" cy="20.3" r="8.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f0eef0" stop-opacity="0.55" />
+      <stop offset="45%" stop-color="#e3d8f2" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#f0eef0" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Companion star radial halo -->
+    <radialGradient id="star-b-halo" cx="19.1" cy="45.7" r="7.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#abdcd1" stop-opacity="0.50" />
+      <stop offset="48%" stop-color="#abdcd1" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#abdcd1" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Crisp outer frame for separation on light and dark browser tabs -->
+    <linearGradient id="frame" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#cbd9ec" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#8fa3c4" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#abdcd1" stop-opacity="0.24" />
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <rect x="0" y="0" width="64" height="64" fill="url(#sky)" />
+    <rect x="0" y="0" width="64" height="64" fill="url(#nebula)" />
+    <rect x="0" y="0" width="64" height="64" fill="url(#seafoam-wash)" />
+
+    <!-- Quiet background stars -->
+    <circle cx="14.5" cy="17" r="1.05" fill="#e2e5f4" opacity="0.72" />
+    <circle cx="24" cy="11.5" r="0.85" fill="#abdcd1" opacity="0.65" />
+    <circle cx="49" cy="49.5" r="1.15" fill="#c8d6eb" opacity="0.60" />
+
+    <!-- Back orbital arc -->
+    <path
+      d="M 10 32 A 22 9.5 0 0 1 54 32"
+      transform="rotate(-30 32 32)"
+      fill="none"
+      stroke="#9cb0ce"
+      stroke-opacity="0.52"
+      stroke-width="2.6"
+      stroke-linecap="round"
+    />
+
+    <!-- Central planetary sphere -->
+    <circle
+      cx="32"
+      cy="32"
+      r="13.8"
+      fill="url(#planet-fill)"
+      stroke="url(#planet-rim)"
+      stroke-width="2.2"
+    />
+
+    <!-- Front orbital arc -->
+    <path
+      d="M 54 32 A 22 9.5 0 0 1 10 32"
+      transform="rotate(-30 32 32)"
+      fill="none"
+      stroke="url(#orbit-front)"
+      stroke-width="3.2"
+      stroke-linecap="round"
+    />
+
+    <!-- Primary star (warm ivory) -->
+    <circle cx="50.6" cy="20.3" r="8.5" fill="url(#star-a-halo)" />
+    <path
+      d="M 50.6 13.1 L 52.0 18.9 L 57.8 20.3 L 52.0 21.7 L 50.6 27.5 L 49.2 21.7 L 43.4 20.3 L 49.2 18.9 Z"
+      fill="#f0eef0"
+    />
+    <circle cx="50.6" cy="20.3" r="2.9" fill="#ffffff" />
+
+    <!-- Companion star (seafoam) -->
+    <circle cx="19.1" cy="45.7" r="7.5" fill="url(#star-b-halo)" />
+    <circle cx="19.1" cy="45.7" r="3.8" fill="#abdcd1" />
+    <circle cx="19.1" cy="45.7" r="1.8" fill="#f2fbf8" />
+  </g>
+
+  <rect
+    x="0.75"
+    y="0.75"
+    width="62.5"
+    height="62.5"
+    rx="15.25"
+    ry="15.25"
+    fill="none"
+    stroke="url(#frame)"
+    stroke-width="1.5"
+  />
+</svg>
