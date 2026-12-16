@@ -133,6 +133,39 @@ test('About photo failure is readable and reduced motion leaves a decoded photo 
   await expect(photo).toHaveCSS('animation-name', 'none');
 });
 
+test('Links icons reserve placeholder space, reveal decoded pixels after a slow load, and fall back on error', async ({ page }) => {
+  const pixelPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    'base64',
+  );
+  let releaseIcons;
+  const gate = new Promise(resolve => { releaseIcons = resolve; });
+  await page.route('https://resource.etalib.space/**', async route => {
+    await gate;
+    await route.fulfill({ status: 200, contentType: 'image/png', body: pixelPng });
+  });
+  await visit(page, '/about/');
+  const icons = page.locator('.vs-destination-mark img[data-fallback-artwork]');
+  const firstIcon = icons.first();
+  const firstFrame = firstIcon.locator('..');
+  try {
+    await page.locator('.nv-nav').getByRole('link', { name: 'Links', exact: true }).click();
+    await expect(page).toHaveURL(/\/friends\/$/);
+    await expect(firstFrame).toHaveAttribute('data-artwork-state', 'loading');
+    await expect(firstIcon).toHaveCSS('opacity', '0');
+    releaseIcons();
+    await expect(firstFrame).toHaveAttribute('data-artwork-state', 'ready');
+    await expect(firstIcon).toHaveCSS('opacity', '1');
+  } finally {
+    releaseIcons();
+  }
+  await page.unroute('https://resource.etalib.space/**');
+  await page.reload();
+  await expect(firstFrame).toHaveAttribute('data-artwork-error', 'true');
+  await expect(firstIcon).toBeHidden();
+  await expect(firstFrame.locator('.vs-mark-letter')).toHaveCSS('opacity', '1');
+});
+
 test('keyboard navigation and search failure/retry restore focus and remain usable after history', async ({ page }) => {
   await visit(page);
   const writing = page.locator('.nv-nav').getByRole('link', { name: 'Writing', exact: true });

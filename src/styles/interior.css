@@ -109,6 +109,9 @@ body.voyage-interior { margin: 0; background: #080c17; color: #f0eef0; }
 #voyage-afterhours .vs-destination:hover { background: #142032; border-color: #a7c8c560; translate: 0 -5px; }
 #voyage-afterhours .vs-destination img { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; }
 #voyage-afterhours .vs-destination-mark { position: relative; flex: 0 0 64px; height: 64px; display: grid; place-items: center; }
+#voyage-afterhours .vs-destination-mark[data-artwork-state="loading"] { border-radius: 12px; background: var(--card-bg); }
+#voyage-afterhours .vs-interior .song-card__cover-wrap[data-artwork-state="loading"] { background: var(--card-bg); }
+#voyage-afterhours .vs-interior [data-artwork-state="loading"] > img { opacity: 0; }
 #voyage-afterhours .vs-destination-mark img { position: absolute; inset: 0; }
 #voyage-afterhours .vs-mark-letter { opacity: 0; font: italic 42px/1 var(--font-voyage-serif),Georgia,serif; color: #b9d7d0; }
 #voyage-afterhours [data-artwork-error] .vs-mark-letter { opacity: 1; }
@@ -122,7 +125,8 @@ body.voyage-interior { margin: 0; background: #080c17; color: #f0eef0; }
 #voyage-afterhours .vs-about-content [data-photo-state="error"] img[hidden] { display: block; visibility: hidden; }
 #voyage-afterhours .vs-photo-error { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; color: var(--nv-muted); }
 @media (prefers-reduced-motion: no-preference) {
-  #voyage-afterhours .vs-about-content [data-photo-state="ready"] img { animation: voyage-photo-reveal 180ms ease-out both; }
+  #voyage-afterhours .vs-about-content [data-photo-state="ready"] img,
+  #voyage-afterhours .vs-interior [data-artwork-state="ready"] > img { animation: voyage-photo-reveal 180ms ease-out both; }
 }
 @keyframes voyage-photo-reveal { from { opacity: 0; } to { opacity: 1; } }
 #voyage-afterhours .vs-skill-group { margin: 40px 0; }

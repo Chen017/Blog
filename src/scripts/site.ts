@@ -46,6 +46,34 @@ function initializeAboutPhotos(page: HTMLElement, signal: AbortSignal) {
  }
 }
 
+function initializeFallbackArtworks(page: HTMLElement, signal: AbortSignal) {
+ for (const image of page.querySelectorAll<HTMLImageElement>("img[data-fallback-artwork]")) {
+  const frame = image.parentElement;
+  if (!frame || image.dataset.fallbackBound) continue;
+  image.dataset.fallbackBound = "true";
+  const finish = (failed: boolean) => {
+   if (signal.aborted || !image.isConnected || frame.dataset.artworkError === "true") return;
+   if (failed) {
+    delete frame.dataset.artworkState;
+    image.hidden = true;
+    frame.dataset.artworkError = "true";
+   } else if (frame.dataset.artworkState === "loading") {
+    frame.dataset.artworkState = "ready";
+   }
+  };
+  if (image.complete && (image.naturalWidth > 0 || image.currentSrc)) {
+   finish(image.naturalWidth === 0);
+   continue;
+  }
+  frame.dataset.artworkState = "loading";
+  image.addEventListener("load", async () => {
+   try { await image.decode(); } catch { /* A remote artwork source can settle after load. */ }
+   finish(image.naturalWidth === 0);
+  }, { signal, once: true });
+  image.addEventListener("error", () => finish(true), { signal, once: true });
+ }
+}
+
 function initializePage() {
  const page = document.querySelector<HTMLElement>(".vs-interior");
  if (!page || page.dataset.siteInitialized === "true") return;
@@ -54,6 +82,7 @@ function initializePage() {
  pageController = new AbortController();
  const signal = pageController.signal;
  initializeAboutPhotos(page, signal);
+ initializeFallbackArtworks(page, signal);
  const bar = page.querySelector<HTMLElement>("[data-progress-bar]");
  const label = page.querySelector<HTMLOutputElement>("[data-progress-value]");
  const progress = page.querySelector<HTMLInputElement>("[data-progress-input]");
@@ -209,19 +238,6 @@ function initializePage() {
 		const finishSiteInit = () => {
 			if (signal.aborted || !page.isConnected) return;
 			scheduleProgress?.();
-			page
-				.querySelectorAll<HTMLImageElement>("img[data-fallback-artwork]")
-				.forEach((image) => {
-					if (image.dataset.fallbackBound) return;
-					image.dataset.fallbackBound = "true";
-					const failed = () => {
-						image.hidden = true;
-						if (image.parentElement)
-							image.parentElement.dataset.artworkError = "true";
-					};
-					image.addEventListener("error", failed, { once: true });
-					if (image.complete && image.currentSrc && !image.naturalWidth) failed();
-				});
 			initMarkdownActions();
 			initScrollControls();
 			void initFancybox().catch(() => {

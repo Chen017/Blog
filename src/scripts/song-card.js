@@ -53,17 +53,31 @@
       }
 
       if (coverImg) {
-        const artworkFailed = () => {
-          coverImg.hidden = true;
-          const wrap = coverImg.closest('.song-card__cover-wrap');
-          if (wrap) {
-            wrap.dataset.artworkError = "true";
-            wrap.setAttribute("role", "img");
-            wrap.setAttribute("aria-label", "Artwork unavailable for " + (rawTitle || "this song"));
+        const wrap = coverImg.closest('.song-card__cover-wrap');
+        const finishArtwork = (failed) => {
+          if (!coverImg.isConnected || wrap?.dataset.artworkError === "true") return;
+          if (failed) {
+            coverImg.hidden = true;
+            if (wrap) {
+              delete wrap.dataset.artworkState;
+              wrap.dataset.artworkError = "true";
+              wrap.setAttribute("role", "img");
+              wrap.setAttribute("aria-label", "Artwork unavailable for " + (rawTitle || "this song"));
+            }
+          } else if (wrap?.dataset.artworkState === "loading") {
+            wrap.dataset.artworkState = "ready";
           }
         };
-        coverImg.addEventListener("error", artworkFailed, { once: true });
-        if (coverImg.complete && coverImg.currentSrc && !coverImg.naturalWidth) artworkFailed();
+        if (coverImg.complete && (coverImg.naturalWidth > 0 || coverImg.currentSrc)) {
+          finishArtwork(coverImg.naturalWidth === 0);
+        } else {
+          if (wrap) wrap.dataset.artworkState = "loading";
+          coverImg.addEventListener("load", async () => {
+            try { await coverImg.decode(); } catch { /* Ignore decode interruption on navigation. */ }
+            finishArtwork(coverImg.naturalWidth === 0);
+          }, { once: true });
+          coverImg.addEventListener("error", () => finishArtwork(true), { once: true });
+        }
       }
 
       const formatTime = (value) => {
