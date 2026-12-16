@@ -138,13 +138,13 @@ test('Links icons reserve placeholder space, reveal decoded pixels after a slow 
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
     'base64',
   );
+  await visit(page, '/about/');
   let releaseIcons;
   const gate = new Promise(resolve => { releaseIcons = resolve; });
   await page.route('https://resource.etalib.space/**', async route => {
     await gate;
     await route.fulfill({ status: 200, contentType: 'image/png', body: pixelPng });
   });
-  await visit(page, '/about/');
   const icons = page.locator('.vs-destination-mark img[data-fallback-artwork]');
   const firstIcon = icons.first();
   const firstFrame = firstIcon.locator('..');
