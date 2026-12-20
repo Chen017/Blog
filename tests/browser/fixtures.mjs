@@ -7,11 +7,17 @@ export const routes = [
   { name: 'About', path: '/about/', heading: '.vs-about-content h1' },
 ];
 
+const webkitAbortedLocalFetch = /^(?:Fetch API cannot load https?:\/)?\/(?:127\.0\.0\.1|localhost)(?::\d+)?\/.* due to access control checks\.?$/;
+
 export const test = base.extend({
-  page: async ({ page }, use, testInfo) => {
+  page: async ({ page, browserName }, use, testInfo) => {
     const errors = [];
     const failedRequests = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => {
+      // WebKit reports same-origin speculative fetches cancelled by hard navigation/reload as a pageerror.
+      if (browserName === 'webkit' && webkitAbortedLocalFetch.test(error.message)) return;
+      errors.push(error.message);
+    });
     page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
     // Analytics and external media are not necessary to navigate the static blog.
     // Local scripts, fonts, photos and Pagefind remain real production requests.
