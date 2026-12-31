@@ -1,10 +1,11 @@
 ---
-displayTitle: "A Frightening Dream"
-title: "惊险梦境"
-directoryTitle: "惊险梦境"
+title: 惊险梦境
+directoryTitle: 惊险梦境
 published: 2026-06-24
-category: "Life"
-cover: "image-thrilling-dream.png"
+displayTitle: A Frightening Dream
+category: Life
+cover: image-thrilling-dream.png
+draft: true
 ---
 
 期末 好焦虑 好难熬 好难睡 好难 好难
