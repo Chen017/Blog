@@ -2,9 +2,38 @@ import { h } from "hastscript";
 import { visit } from "unist-util-visit";
 
 
+const extractNodeText = (node) => {
+    if (!node) return "";
+    if (typeof node.value === "string") return node.value;
+    if (Array.isArray(node.children)) {
+        return node.children.map(extractNodeText).join("");
+    }
+    return "";
+};
+
+const restoreDirectivesInsideSong = (node) => {
+    if (!Array.isArray(node?.children)) return;
+    for (let i = 0; i < node.children.length; i++) {
+        const child = node.children[i];
+        if (child.type === "textDirective" || child.type === "leafDirective") {
+            const marker = child.type === "leafDirective" ? "::" : ":";
+            const inner = extractNodeText(child);
+            node.children[i] = {
+                type: "text",
+                value: `${marker}${child.name}${inner ? `[${inner}]` : ""}`,
+            };
+        } else {
+            restoreDirectivesInsideSong(child);
+        }
+    }
+};
+
 export function parseDirectiveNode() {
     return (tree, { _data }) => {
         visit(tree, (node) => {
+            if (node.type === "containerDirective" && node.name === "song") {
+                restoreDirectivesInsideSong(node);
+            }
             if (
                 node.type === "containerDirective" ||
                 node.type === "leafDirective" ||

@@ -12,6 +12,7 @@ test('song form escapes attributes and can read its own output without losing ly
     const output = block('song', song);
     assert.match(output, /&quot;Song&quot;/);
     assert.match(output, /&#123;夜&#125;/);
+    assert.match(output, /```lrc\n\[00:01\.00\] First line/);
     const parsed = songs(output)[0];
     assert.equal(parsed.editable, true);
     for (const [key, value] of Object.entries(song)) assert.equal(parsed.data[key], value, key);

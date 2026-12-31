@@ -39,6 +39,7 @@ graph LR
 :::song{title="Beta Song" artist="Test" cover="/favicon/favicon.ico" audio="/beta-test.wav"}
 [00:00.00] Keep synchronized lyrics
 [00:01.00] Keep lyric offset
+[01:23.450] Keep unfenced minute timestamps
 :::
 
 :spoiler[Keep custom spoiler content]
@@ -83,10 +84,21 @@ try {
     assert.match(html.toString(), /Copy code/);
     assert.equal(html.querySelector('spoiler').textContent, 'Keep custom spoiler content');
     assert.ok(!html.querySelector('.card-music, .card-github'));
+    const betaSong = html.querySelectorAll('[data-song-card]').find(card => card.getAttribute('data-song-title') === 'Beta Song');
+    assert.ok(betaSong, `${extension}: missing Beta Song`);
+    assert.deepEqual(
+      betaSong.querySelectorAll('[data-lrc-source] li').map(li => [li.getAttribute('data-lrc-time'), li.textContent]),
+      [
+        ['0.000', 'Keep synchronized lyrics'],
+        ['1.000', 'Keep lyric offset'],
+        ['83.450', 'Keep unfenced minute timestamps'],
+      ],
+    );
     const song = html.querySelectorAll('[data-song-card]').find(card => card.getAttribute('data-song-artist') === '表单测试');
     assert.ok(song, `${extension}: missing form-generated song`);
     assert.equal(song.getAttribute('data-song-title'), 'Form "Song" & {夜}');
     assert.equal(song.getAttribute('data-lyric-offset'), '-0.2');
+    assert.equal(song.querySelector('[data-lrc-source] li').getAttribute('data-lrc-time'), '1.000');
     assert.equal(song.querySelector('[data-lrc-source] li').textContent, 'Form-generated lyric');
     assert.ok(html.querySelector('.bdm-warning'));
     assert.ok(html.querySelector('.katex-display'));

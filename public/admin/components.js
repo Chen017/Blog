@@ -34,7 +34,8 @@
             if (!/^[\w-]+$/.test(key)) throw new Error('音乐卡片包含无法编辑的属性，请使用源码修改。');
             return `${key}="${attribute(value)}"`;
         }).join(' ');
-        const content = data.lyricsFence ? `${data.lyricsFence}lrc\n${lyrics}\n${data.lyricsFence}` : lyrics;
+        const fence = data.lyricsFence || (lyrics ? '`'.repeat(Math.max(2, ...[...lyrics.matchAll(/`+/g)].map(match => match[0].length)) + 1) : '');
+        const content = fence ? `${fence}lrc\n${lyrics}\n${fence}` : lyrics;
         return `:::song{${header}}\n${content}\n:::`;
     }
     function songs(body = '') {

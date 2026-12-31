@@ -24,6 +24,7 @@ copyProtection:
 好在遇到的尽是暖意，我的大学回忆，也开始有了颜色。
 
 :::song{title="Sugar Man" artist="唐汉霄" cover="https://resource.etalib.space/%E5%B0%8F%E7%B3%96%E4%BA%BA%20(Sugar%20Man)%20-%20%E5%94%90%E6%B1%89%E9%9C%84.jpg" audio="https://resource.etalib.space/%E5%B0%8F%E7%B3%96%E4%BA%BA%20(Sugar%20Man)%20-%20%E5%94%90%E6%B1%89%E9%9C%84.mp3" lyricOffset="0.35"}
+```lrc
 [00:00.000]作词: 唐汉霄
 [00:01.000]作曲: 唐汉霄
 [00:21.000]Midnight Sugar Man
@@ -57,4 +58,5 @@ copyProtection:
 [03:20.010]我只想飞入银河 永不落地
 [03:29.540]I’M SUGAR MAN
 [03:35.020]（OUTRO）
+```
 :::
