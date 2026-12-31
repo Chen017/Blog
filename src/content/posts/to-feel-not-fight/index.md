@@ -21,5 +21,3 @@ To love, even the pain.
 ---
 
 ![](./cover.png)
-
-![](./image.png)
