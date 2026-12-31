@@ -8,7 +8,7 @@ cover: gravity.png
 coverInContent: false
 textAlign: center
 pinned: false
-draft: false
+draft: true
 comment: false
 encrypted: false
 copyProtection:
