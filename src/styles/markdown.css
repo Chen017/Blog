@@ -20,6 +20,7 @@
         box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
         display: grid;
         grid-template-columns: 148px 1fr;
+        text-align: left;
         color: rgba(255, 255, 255, 0.94);
         --song-accent: var(--primary);
         --song-accent-soft: color-mix(in oklch, var(--primary) 28%, transparent);
