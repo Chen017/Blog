@@ -17,11 +17,11 @@ copyProtection:
 ---
 ![](gemini_generated_image_acaeffadd57e6049.jpeg)
 
-谢谢我的坚韧，下半年是我最勇敢的一段时间。
+谢谢我的坚韧，下半年是最勇敢的一段时间。
 
-开始主动走近身边的同学和老师，哪怕过度警觉还是会不请自来。
+开始主动靠近身边的同学和老师，哪怕过度警觉还是会不请自来。
 
-好在遇到的尽是暖意，我的大学回忆，也开始有了颜色。
+好在遇到的皆是暖意，我的大学记忆，也开始上了色。
 
 :::song{title="Sugar Man" artist="唐汉霄" cover="https://resource.etalib.space/%E5%B0%8F%E7%B3%96%E4%BA%BA%20(Sugar%20Man)%20-%20%E5%94%90%E6%B1%89%E9%9C%84.jpg" audio="https://resource.etalib.space/%E5%B0%8F%E7%B3%96%E4%BA%BA%20(Sugar%20Man)%20-%20%E5%94%90%E6%B1%89%E9%9C%84.mp3" lyricOffset="0.35"}
 ```lrc
